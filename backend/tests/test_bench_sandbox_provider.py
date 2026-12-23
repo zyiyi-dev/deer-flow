@@ -157,6 +157,16 @@ sandbox:
     assert output.read_text(encoding="utf-8") == data
 
 
+@pytest.mark.parametrize("iterations", [0, 1, 3])
+def test_state_reuse_requires_complete_pairs_before_provider_creation(monkeypatch, iterations):
+    def unexpected_provider(_config):
+        pytest.fail("Invalid state_reuse iterations must be rejected before provider creation")
+
+    monkeypatch.setitem(bench.PROVIDER_FACTORIES, "boxlite", unexpected_provider)
+    with pytest.raises(SystemExit, match="state_reuse requires a positive even number of measured iterations"):
+        bench.main(["--workload", "state_reuse", "--iterations", str(iterations)])
+
+
 def test_failed_turn_releases_acquired_sandbox() -> None:
     provider = _FakeProvider(_FakeSandbox(RuntimeError("boom")))
 
