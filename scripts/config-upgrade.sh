@@ -110,8 +110,17 @@ with open(config_path, encoding='utf-8') as f:
 with open(example_path, encoding='utf-8') as f:
     example = yaml.safe_load(f) or {}
 
-user_version = user.get('config_version', 0)
-example_version = example.get('config_version', 0)
+def config_version(data, path):
+    value = data.get('config_version', 0)
+    if isinstance(value, str) and re.fullmatch(r'[0-9]+', value.strip()):
+        value = int(value)
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        sys.exit(f'ERROR: config_version in {path} must be a non-negative integer')
+    return value
+
+
+user_version = config_version(user, config_path)
+example_version = config_version(example, example_path)
 
 if user_version >= example_version:
     print(f'OK config.yaml is already up to date (version {user_version}).')
