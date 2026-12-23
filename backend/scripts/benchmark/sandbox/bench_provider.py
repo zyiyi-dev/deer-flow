@@ -807,8 +807,11 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("fault injection iteration must be inside the measured batch")
     if args.scenario == "idle_timeout" and (args.concurrency != 1 or not math.isfinite(args.idle_timeout) or args.idle_timeout <= 0):
         raise SystemExit("idle_timeout requires concurrency=1 and a finite positive idle timeout")
-    if args.workload == "state_reuse" and (args.scenario != "warm_same_thread" or args.concurrency != 1):
-        raise SystemExit("state_reuse requires --scenario warm_same_thread --concurrency 1")
+    if args.workload == "state_reuse":
+        if args.scenario != "warm_same_thread" or args.concurrency != 1:
+            raise SystemExit("state_reuse requires --scenario warm_same_thread --concurrency 1")
+        if args.iterations == 0 or args.iterations % 2:
+            raise SystemExit("state_reuse requires a positive even number of measured iterations (one write and one read per pair)")
     args.run_id = args.run_id or uuid.uuid4().hex[:12]
 
     output_path = Path(args.output)

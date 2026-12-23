@@ -42,6 +42,10 @@ requests already waiting in an admission queue. The provider's `replicas` is a s
 protecting active work can exceed it. `--users` distributes independent scopes
 across synthetic users, not real accounts.
 
+For `--workload state_reuse`, pass a positive even number of measured turns with
+`--iterations`: each pair writes state and then checks it on the next turn.
+Warm-up turns do not count toward the pair.
+
 Warm-up resources are destroyed before timed cases. A fresh-thread cold run does
 not measure image download or a cold Docker daemon. `acquire_ms`, `run_ms`,
 `release_ms` and `cleanup_ms` separate those costs; no-warm-pool `total_ms` includes
