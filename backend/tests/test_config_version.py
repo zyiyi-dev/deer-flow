@@ -707,6 +707,42 @@ def _write_outdated_config(path: Path) -> str:
 
 
 @pytest.mark.skipif(SCRIPT_BASH is None, reason="repo shell-script tests need Git Bash on Windows")
+@pytest.mark.parametrize("version", [63, "63"])
+def test_config_upgrade_accepts_numeric_versions(tmp_path, version):
+    config = tmp_path / "config.yaml"
+    original = yaml.safe_dump({"config_version": version, "models": [{"name": "my-model"}]})
+    config.write_text(original, encoding="utf-8")
+
+    result = _run_config_upgrade_in_checkout(tmp_path, DEER_FLOW_CONFIG_PATH=str(config))
+    assert result.returncode == 0, result.stderr
+    upgraded = yaml.safe_load(config.read_text(encoding="utf-8"))
+    assert upgraded["config_version"] == _load_repo_example()["config_version"]
+    assert upgraded["models"] == [{"name": "my-model"}]
+    backup = config.with_suffix(".yaml.bak")
+    assert backup.read_text(encoding="utf-8") == original
+
+    updated = config.read_bytes()
+    result = _run_config_upgrade_in_checkout(tmp_path, DEER_FLOW_CONFIG_PATH=str(config))
+    assert result.returncode == 0, result.stderr
+    assert config.read_bytes() == updated
+    assert backup.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.skipif(SCRIPT_BASH is None, reason="repo shell-script tests need Git Bash on Windows")
+@pytest.mark.parametrize("version", ["not-a-version", True, 2.5, -1])
+def test_config_upgrade_rejects_invalid_version_before_backup(tmp_path, version):
+    config = tmp_path / "config.yaml"
+    original = yaml.safe_dump({"config_version": version})
+    config.write_text(original, encoding="utf-8")
+
+    result = _run_config_upgrade_in_checkout(tmp_path, DEER_FLOW_CONFIG_PATH=str(config))
+    assert result.returncode != 0
+    assert "config_version" in result.stderr and "non-negative integer" in result.stderr
+    assert config.read_text(encoding="utf-8") == original
+    assert not config.with_suffix(".yaml.bak").exists()
+
+
+@pytest.mark.skipif(SCRIPT_BASH is None, reason="repo shell-script tests need Git Bash on Windows")
 def test_config_upgrade_targets_checkout_config_over_legacy_backend_copy(tmp_path):
     """With both copies present, upgrade the checkout config.yaml that `make dev` loads."""
     checkout = tmp_path / "checkout"
